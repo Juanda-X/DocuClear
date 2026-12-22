@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocuClear: Aplikasi Pengolahan Citra Digital</title>
+  <meta name="description" content="Aplikasi pengolahan citra digital berbasis web: konversi warna, operasi piksel, analisis histogram, transformasi geometri, perbaikan citra, dan pemampatan citra.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Langsung ke ruang kerja</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="wordmark" href="#top" aria-label="DocuClear beranda">DocuClear</a>
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a class="nav-link" href="#workspace">Ruang Kerja</a>
+        <a class="nav-link" href="#algoritma">Spesifikasi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero-band" aria-labelledby="hero-title">
+      <div class="hero-mesh" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <h1 id="hero-title" class="hero-title">Pengolahan dan peningkatan kualitas citra dokumen di browser.</h1>
+        <p class="hero-subtitle">
+          Unggah citra dokumen, terapkan konversi ruang warna, operasi piksel, analisis histogram, transformasi geometri, perbaikan ketajaman, hingga perbandingan pemampatan citra secara langsung.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-pill btn-pill-primary" href="#workspace">Mulai Olah Citra</a>
+          <button type="button" class="btn-pill btn-pill-secondary" id="hero-sample-btn">Muat Dokumen Contoh</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace-band" aria-labelledby="workspace-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="mono-eyebrow">RUANG KERJA</p>
+          <h2 id="workspace-heading" class="section-title">Unggah dan olah citra</h2>
+        </div>
+
+        <div class="workspace-shell">
+          <!-- Upload Zones: Citra A (Utama) & Citra B (Opsional untuk Aritmetika/Logika/Matching) -->
+          <div class="upload-grid">
+            <div class="upload-panel" id="drop-zone">
+              <input
+                type="file"
+                id="file-input"
+                class="sr-only"
+                accept="image/png,image/jpeg,image/webp,image/bmp"
+              >
+              <div class="upload-copy">
+                <div class="upload-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/>
+                    <polyline points="9 15 12 12 15 15"/>
+                  </svg>
+                </div>
+                <div>
+                  <p class="upload-title">Citra Utama (Citra A)</p>
+                  <p class="upload-hint" id="file-meta">Tarik dan lepas gambar (PNG, JPG, WebP, BMP) atau muat contoh.</p>
+                </div>
+              </div>
+              <div class="upload-buttons">
+                <label for="file-input" class="btn-app btn-app-primary" tabindex="0" id="upload-trigger-label">
+                  Pilih Citra A
+                </label>
+                <button type="button" class="btn-app btn-app-ghost" id="sample-btn">
+                  Gunakan Contoh
+                </button>
+              </div>
+            </div>
+
+            <div class="upload-panel upload-panel-secondary" id="drop-zone-b">
+              <input
+                type="file"
+                id="file-input-b"
+                class="sr-only"
+                accept="image/png,image/jpeg,image/webp,image/bmp"
+              >
+              <div class="upload-copy">
+                <div>
+                  <p class="upload-title">Citra Kedua / Referensi (Citra B)</p>
+                  <p class="upload-hint" id="file-meta-b">Opsional: dipakai untuk Aritmetika, Logika, dan Histogram Matching. Jika kosong, citra pola bawaan digunakan.</p>
+                </div>
+              </div>
+              <div class="upload-buttons">
+                <label for="file-input-b" class="btn-app btn-app-ghost" tabindex="0" id="upload-b-label">
+                  Pilih Citra B
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error Banner -->
+          <div class="status-banner status-error" id="error-banner" role="alert" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="error-message">Terjadi kesalahan saat membaca berkas gambar.</span>
+          </div>
+
+          <!-- Module Navigation + Reset & Download -->
+          <div class="controls-bar">
+            <div class="module-tabs" role="tablist" aria-label="Kategori pengolahan citra">
+              <button type="button" class="btn-tab" role="tab" id="tab-color" aria-selected="true" aria-controls="panel-color" data-tab="color">Konversi Warna</button>
+              <button type="button" class="btn-tab" role="tab" id="tab-pixel" aria-selected="false" aria-controls="panel-pixel" data-tab="pixel">Operasi Piksel</button>
+              <button type="button" class="btn-tab" role="tab" id="tab-histogram" aria-selected="false" aria-controls="panel-histogram" data-tab="histogram">Histogram</button>
+              <button type="button" class="btn-tab" role="tab" id="tab-geometry" aria-selected="false" aria-controls="panel-geometry" data-tab="geometry">Geometri</button>
+              <button type="button" class="btn-tab" role="tab" id="tab-enhance" aria-selected="false" aria-controls="panel-enhance" data-tab="enhance">Perbaikan Citra</button>
+              <button type="button" class="btn-tab" role="tab" id="tab-compress" aria-selected="false" aria-controls="panel-compress" data-tab="compress">Pemampatan</button>
+            </div>
+
+            <div class="action-group">
+              <button type="button" class="btn-app btn-app-ghost" id="reset-btn" disabled>Reset</button>
+              <button type="button" class="btn-app btn-app-primary" id="download-btn" disabled>Download Hasil</button>
+            </div>
+          </div>
+
+          <!-- Tab Panels -->
+          <div class="panels-box">
+            <!-- 1. Konversi Warna -->
+            <div class="tab-panel" id="panel-color" role="tabpanel" aria-labelledby="tab-color">
+              <div class="panel-row">
+                <span class="controls-label">Konversi ruang warna</span>
+                <div class="algo-buttons">
+                  <button type="button" class="btn-algo" data-op="grayscale" aria-pressed="true">RGB ke Grayscale</button>
+                  <button type="button" class="btn-algo" data-op="binary" aria-pressed="false">RGB ke Biner</button>
+                  <button type="button" class="btn-algo" data-op="hsv" aria-pressed="false">RGB ke HSV</button>
+                  <button type="button" class="btn-algo" data-op="ycbcr" aria-pressed="false">RGB ke YCbCr</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Operasi Piksel -->
+            <div class="tab-panel" id="panel-pixel" role="tabpanel" aria-labelledby="tab-pixel" hidden>
+              <div class="panel-grid">
+                <div class="panel-row">
+                  <span class="controls-label">Operasi Aritmetika (Citra A &amp; B)</span>
+                  <div class="algo-buttons">
+                    <button type="button" class="btn-algo" data-op="arith-add" aria-pressed="false">Penjumlahan (+)</button>
+                    <button type="button" class="btn-algo" data-op="arith-sub" aria-pressed="false">Pengurangan (-)</button>
+                    <button type="button" class="btn-algo" data-op="arith-mul" aria-pressed="false">Perkalian (*)</button>
+                    <button type="button" class="btn-algo" data-op="arith-div" aria-pressed="false">Pembagian (/)</button>
+                  </div>
+                </div>
+
+                <div class="panel-row">
+                  <span class="controls-label">Operasi Logika (Biner Citra A &amp; B)</span>
+                  <div class="algo-buttons">
+                    <button type="button" class="btn-algo" data-op="logic-and" aria-pressed="false">AND</button>
+                    <button type="button" class="btn-algo" data-op="logic-or" aria-pressed="false">OR</button>
+                    <button type="button" class="btn-algo" data-op="logic-not" aria-pressed="false">NOT</button>
+                    <button type="button" class="btn-algo" data-op="logic-xor" aria-pressed="false">XOR</button>
+                  </div>
+                </div>
+
+                <div class="panel-row">
+                  <span class="controls-label">Operasi Intensitas (Clamping 0-255)</span>
+                  <div class="slider-group">
+                    <div class="slider-item">
+                      <label for="brightness-range">Brightness: <span id="brightness-val">0</span></label>
+                      <input type="range" id="brightness-range" min="-100" max="100" value="0">
+                    </div>
+                    <div class="slider-item">
+                      <label for="contrast-range">Contrast: <span id="contrast-val">0</span></label>
+                      <input type="range" id="contrast-range" min="-100" max="100" value="0">
+                    </div>
+                    <div class="algo-buttons">
+                      <button type="button" class="btn-algo" data-op="intensity" aria-pressed="false">Terapkan Brightness/Contrast</button>
+                      <button type="button" class="btn-algo" data-op="negative" aria-pressed="false">Image Negative</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel-row">
+                  <span class="controls-label">Operasi Ambang (Thresholding)</span>
+                  <div class="slider-group">
+                    <div class="slider-item">
+                      <label for="threshold-range">Ambang Global: <span id="threshold-val">128</span></label>
+                      <input type="range" id="threshold-range" min="0" max="255" value="128">
+                    </div>
+                    <div class="algo-buttons">
+                      <button type="button" class="btn-algo" data-op="global-thresh" aria-pressed="false">Global Thresholding</button>
+                      <button type="button" class="btn-algo" data-op="otsu" aria-pressed="false">Otsu Auto</button>
+                      <button type="button" class="btn-algo" data-op="adaptive" aria-pressed="false">Adaptive Thresholding</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Histogram Citra -->
+            <div class="tab-panel" id="panel-histogram" role="tabpanel" aria-labelledby="tab-histogram" hidden>
+              <div class="panel-row">
+                <span class="controls-label">Metode pengolahan histogram</span>
+                <div class="algo-buttons">
+                  <button type="button" class="btn-algo" data-op="hist-stretch" aria-pressed="false">Histogram Stretching</button>
+                  <button type="button" class="btn-algo" data-op="hist-equalize" aria-pressed="false">Histogram Equalization (CDF)</button>
+                  <button type="button" class="btn-algo" data-op="hist-match" aria-pressed="false">Histogram Matching (Citra B)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Transformasi Geometri -->
+            <div class="tab-panel" id="panel-geometry" role="tabpanel" aria-labelledby="tab-geometry" hidden>
+              <div class="panel-row">
+                <span class="controls-label">Transformasi geometri (Matriks 3x3 &amp; Inverse Mapping)</span>
+                <div class="slider-group">
+                  <div class="slider-item">
+                    <label for="trans-x">Translasi X: <span id="trans-x-val">0</span> px</label>
+                    <input type="range" id="trans-x" min="-150" max="150" value="0">
+                  </div>
+                  <div class="slider-item">
+                    <label for="trans-y">Translasi Y: <span id="trans-y-val">0</span> px</label>
+                    <input type="range" id="trans-y" min="-150" max="150" value="0">
+                  </div>
+                  <div class="slider-item">
+                    <label for="rotate-range">Rotasi: <span id="rotate-val">0</span> deg</label>
+                    <input type="range" id="rotate-range" min="-180" max="180" value="0">
+                  </div>
+                  <div class="slider-item">
+                    <label for="scale-range">Scaling: <span id="scale-val">1.0</span>x</label>
+                    <input type="range" id="scale-range" min="0.4" max="2.0" step="0.1" value="1.0">
+                  </div>
+                </div>
+                <div class="algo-buttons">
+                  <button type="button" class="btn-algo" data-op="geometry" aria-pressed="false">Terapkan Geometri</button>
+                  <button type="button" class="btn-app btn-app-ghost" id="flip-h-btn">Flip Horizontal</button>
+                  <button type="button" class="btn-app btn-app-ghost" id="flip-v-btn">Flip Vertikal</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Perbaikan Citra (Fitur Pilihan NPM 6 & 7) -->
+            <div class="tab-panel" id="panel-enhance" role="tabpanel" aria-labelledby="tab-enhance" hidden>
+              <div class="panel-row">
+                <span class="controls-label">Perbaikan intensitas, ketajaman, dan kualitas visual</span>
+                <div class="slider-group">
+                  <div class="slider-item">
+                    <label for="gamma-range">Gamma Correction: <span id="gamma-val">1.0</span></label>
+                    <input type="range" id="gamma-range" min="0.2" max="3.0" step="0.1" value="1.0">
+                  </div>
+                </div>
+                <div class="algo-buttons">
+                  <button type="button" class="btn-algo" data-op="gamma" aria-pressed="false">Terapkan Gamma</button>
+                  <button type="button" class="btn-algo" data-op="unsharp" aria-pressed="false">Unsharp Masking</button>
+                  <button type="button" class="btn-algo" data-op="highboost" aria-pressed="false">High-Boost Filtering</button>
+                  <button type="button" class="btn-algo" data-op="sharpen" aria-pressed="false">Sharpening 3x3</button>
+                  <button type="button" class="btn-algo" data-op="smoothing" aria-pressed="false">Smoothing (Gaussian 3x3)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. Pemampatan Citra (Bonus) -->
+            <div class="tab-panel" id="panel-compress" role="tabpanel" aria-labelledby="tab-compress" hidden>
+              <div class="panel-row">
+                <span class="controls-label">Perbandingan Pemampatan Lossy (JPEG/DCT) &amp; Lossless (RLE &amp; Huffman)</span>
+                <div class="slider-group">
+                  <div class="slider-item">
+                    <label for="jpeg-quality">Kualitas Lossy JPEG: <span id="jpeg-quality-val">60</span>%</label>
+                    <input type="range" id="jpeg-quality" min="10" max="95" step="5" value="60">
+                  </div>
+                </div>
+                <div class="algo-buttons">
+                  <button type="button" class="btn-algo" data-op="compress-lossy" aria-pressed="false">Simulasi Lossy (JPEG/DCT)</button>
+                </div>
+                <div class="compress-metrics" id="compress-metrics" hidden>
+                  <div class="metric-cell">
+                    <span class="metric-label">Ukuran Mentah (Grayscale)</span>
+                    <span class="metric-value" id="metric-raw">-</span>
+                  </div>
+                  <div class="metric-cell">
+                    <span class="metric-label">Lossy JPEG (<span id="metric-q-label">60%</span>)</span>
+                    <span class="metric-value" id="metric-jpeg">-</span>
+                  </div>
+                  <div class="metric-cell">
+                    <span class="metric-label">Lossless RLE</span>
+                    <span class="metric-value" id="metric-rle">-</span>
+                  </div>
+                  <div class="metric-cell">
+                    <span class="metric-label">Lossless Huffman</span>
+                    <span class="metric-value" id="metric-huffman">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active status line -->
+          <div class="status-strip" aria-live="polite">
+            <span class="status-text" id="status-text">Belum ada gambar. Unggah Citra A atau muat dokumen contoh untuk memulai.</span>
+          </div>
+
+          <!-- Side-by-Side Comparison Panels -->
+          <div class="comparison-grid">
+            <article class="preview-card" aria-labelledby="original-heading">
+              <header class="preview-header">
+                <h3 id="original-heading" class="preview-title">Gambar Asli</h3>
+                <span class="preview-meta" id="original-dims">Menunggu gambar</span>
+              </header>
+              <div class="preview-stage">
+                <div class="empty-state" id="original-empty">
+                  <p class="empty-title">Belum ada gambar asli</p>
+                  <p class="empty-desc">Pilih berkas gambar dari perangkat Anda atau tekan tombol Gunakan Contoh.</p>
+                </div>
+                <canvas id="original-canvas" class="preview-canvas" hidden aria-label="Pratinjau gambar asli"></canvas>
+              </div>
+            </article>
+
+            <article class="preview-card" aria-labelledby="processed-heading">
+              <header class="preview-header">
+                <h3 id="processed-heading" class="preview-title">Hasil Pengolahan</h3>
+                <span class="preview-meta" id="processed-dims">RGB ke Grayscale</span>
+              </header>
+              <div class="preview-stage">
+                <div class="empty-state" id="processed-empty">
+                  <p class="empty-title">Hasil akan tampil di sini</p>
+                  <p class="empty-desc">Pilih operasi atau algoritma di atas untuk memproses citra.</p>
+                </div>
+                <div class="loading-state" id="processed-loading" hidden>
+                  <span class="spinner" aria-hidden="true"></span>
+                  <p class="loading-text">Memproses piksel citra...</p>
+                </div>
+                <canvas id="processed-canvas" class="preview-canvas" hidden aria-label="Pratinjau gambar hasil pengolahan"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <!-- Histogram Visualization Card -->
+          <article class="preview-card histogram-card" aria-labelledby="histogram-heading">
+            <header class="preview-header histogram-header">
+              <div>
+                <h3 id="histogram-heading" class="preview-title">Analisis Histogram Citra (Hasil Pengolahan)</h3>
+                <span class="preview-meta" id="histogram-meta">Menunggu gambar</span>
+              </div>
+              <div class="hist-mode-buttons" role="group" aria-label="Mode tampilan histogram">
+                <button type="button" class="btn-hist-mode" data-hist="grayscale" aria-pressed="true">Grayscale</button>
+                <button type="button" class="btn-hist-mode" data-hist="rgb" aria-pressed="false">RGB</button>
+                <button type="button" class="btn-hist-mode" data-hist="normalized" aria-pressed="false">Normalisasi</button>
+              </div>
+            </header>
+            <div class="histogram-stage">
+              <canvas id="histogram-canvas" width="760" height="200" aria-label="Grafik histogram citra"></canvas>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="algoritma" class="guide-band" aria-labelledby="guide-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="mono-eyebrow">SPESIFIKASI MODUL</p>
+          <h2 id="guide-heading" class="section-title">Cakupan metode pengolahan citra</h2>
+        </div>
+
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th scope="col">Modul</th>
+                <th scope="col">Metode Tersedia</th>
+                <th scope="col">Implementasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="spec-name">Konversi Warna</td>
+                <td>RGB ke Grayscale (Luminance), Biner, HSV, YCbCr</td>
+                <td>Konversi langsung per piksel pada array RGBA.</td>
+              </tr>
+              <tr>
+                <td class="spec-name">Operasi Piksel</td>
+                <td>Aritmetika (+, -, *, /), Logika (AND, OR, NOT, XOR), Intensitas (Brightness, Contrast, Negative), Ambang (Global, Otsu, Adaptive)</td>
+                <td>Operasi titik dengan pembatasan rentang piksel (clamping 0-255).</td>
+              </tr>
+              <tr>
+                <td class="spec-name">Histogram Citra</td>
+                <td>Visualisasi Grayscale, RGB, Normalisasi; Histogram Stretching, Equalization (CDF), dan Matching</td>
+                <td>Perhitungan distribusi 256-bin dan fungsi distribusi kumulatif (CDF).</td>
+              </tr>
+              <tr>
+                <td class="spec-name">Transformasi Geometri</td>
+                <td>Translasi, Rotasi, Scaling, Flip Horizontal &amp; Vertikal</td>
+                <td>Matriks transformasi 3x3 dengan pemetaan balik (inverse mapping).</td>
+              </tr>
+              <tr>
+                <td class="spec-name">Perbaikan Citra</td>
+                <td>Gamma Correction, Unsharp Masking, High-Boost Filtering, Sharpening 3x3, Smoothing (Gaussian 3x3)</td>
+                <td>Penyesuaian non-linear dan filter konvolusi spasial 3x3.</td>
+              </tr>
+              <tr>
+                <td class="spec-name">Pemampatan (Bonus)</td>
+                <td>Lossy JPEG (DCT/Quantization) dan Lossless (RLE &amp; Huffman Coding)</td>
+                <td>Perbandingan ukuran mentah, rasio JPEG, ukuran bit RLE, dan entropi Huffman.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">DocuClear. Pemrosesan citra digital berjalan di sisi klien menggunakan HTML5 Canvas.</p>
+      <a class="footer-link" href="#top">Kembali ke atas</a>
+    </div>
+  </footer>
+</body>
+</html>
